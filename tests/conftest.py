@@ -12,6 +12,7 @@ Requires: pymongo, requests, python-dotenv (pip install -r requirements-test.txt
 """
 import os
 import time
+from datetime import datetime, timedelta, timezone
 import pytest
 from pymongo import MongoClient
 
@@ -60,6 +61,11 @@ def test_user_session(mongo_client):
     Creates a throwaway test user + session token directly in the database,
     yields their identifiers, then deletes them afterward so tests never
     leave junk data behind.
+
+    IMPORTANT: TEST_DATABASE_NAME must match the backend's own DB_NAME
+    (set in backend/.env) — otherwise the test writes to a different
+    database than the one the running server actually reads from, and
+    every request will 401 as if the user doesn't exist.
     """
     db_name = os.environ.get("TEST_DATABASE_NAME", "test_database")
     db = mongo_client[db_name]
@@ -68,19 +74,23 @@ def test_user_session(mongo_client):
     user_id = f"test-user-{ts}"
     session_token = f"test_session_{ts}"
     email = f"test.user.{ts}@example.com"
+    now = datetime.now(timezone.utc)
 
     db.users.insert_one({
         "user_id": user_id,
         "email": email,
         "name": "Test User",
         "picture": "https://via.placeholder.com/150",
-        "created_at": time.time(),
+        "created_at": now,
+        "last_login": now,
     })
     db.user_sessions.insert_one({
         "user_id": user_id,
         "session_token": session_token,
-        "expires_at": time.time() + 7 * 24 * 60 * 60,
-        "created_at": time.time(),
+        # Must be a real datetime, not a Unix timestamp float — auth.py's
+        # _resolve_user() calls `.tzinfo` on this value directly.
+        "expires_at": now + timedelta(days=7),
+        "created_at": now,
     })
 
     yield {"user_id": user_id, "session_token": session_token, "email": email}
