@@ -1,0 +1,191 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap");
+
+:root {
+  --bg: #0A0A0A;
+  --surface: #111111;
+  --surface-hi: #1A1A1A;
+  --border: #262626;
+  --border-strong: #333333;
+  --brand: #0055FF;
+  --brand-hover: #2E75FF;
+  --text: #F5F5F5;
+  --muted: #A1A1AA;
+  --console: #050505;
+  --success: #10B981;
+  --warning: #F59E0B;
+  --error: #EF4444;
+  color-scheme: dark;
+}
+
+html[data-theme="light"] {
+  --bg: #FAFAFA;
+  --surface: #FFFFFF;
+  --surface-hi: #F5F5F5;
+  --border: #E5E5E5;
+  --border-strong: #D4D4D4;
+  --text: #0A0A0A;
+  --muted: #71717A;
+  --console: #F8F8F8;
+  color-scheme: light;
+}
+
+/* ────────────────────────────────────────────────────────────
+   Light-theme colour remap. Overrides the app's hardcoded dark
+   arbitrary-value classes (`bg-[#0A0A0A]`, `text-white`, …) so
+   we don't have to touch every JSX file.
+   ──────────────────────────────────────────────────────────── */
+html[data-theme="light"] body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* backgrounds */
+html[data-theme="light"] .bg-\[\#050505\]  { background-color: #F5F5F5 !important; }
+html[data-theme="light"] .bg-\[\#0A0A0A\]  { background-color: #FFFFFF !important; }
+html[data-theme="light"] .bg-\[\#0F0F0F\]  { background-color: #FAFAFA !important; }
+html[data-theme="light"] .bg-\[\#111\],
+html[data-theme="light"] .bg-\[\#111111\]  { background-color: #F5F5F5 !important; }
+html[data-theme="light"] .bg-\[\#141414\]  { background-color: #F5F5F5 !important; }
+html[data-theme="light"] .bg-\[\#1A1A1A\],
+html[data-theme="light"] .bg-\[\#1a1a1a\]  { background-color: #EFEFEF !important; }
+
+/* borders */
+html[data-theme="light"] .border-\[\#262626\]  { border-color: #E5E5E5 !important; }
+html[data-theme="light"] .border-\[\#2a2a2a\]  { border-color: #E5E5E5 !important; }
+html[data-theme="light"] .border-\[\#333\],
+html[data-theme="light"] .border-\[\#333333\]  { border-color: #D4D4D4 !important; }
+
+/* Zinc text remap: mirror the perceptual scale but flipped */
+html[data-theme="light"] .text-white       { color: #0A0A0A !important; }
+html[data-theme="light"] .text-zinc-100    { color: #18181B !important; }
+html[data-theme="light"] .text-zinc-200    { color: #27272A !important; }
+html[data-theme="light"] .text-zinc-300    { color: #3F3F46 !important; }
+html[data-theme="light"] .text-zinc-400    { color: #52525B !important; }
+html[data-theme="light"] .text-zinc-500    { color: #71717A !important; }
+html[data-theme="light"] .text-zinc-600    { color: #A1A1AA !important; }
+html[data-theme="light"] .text-zinc-700    { color: #D4D4D4 !important; }
+
+/* Semi-transparent overlays keep working but with a lighter body: dim the brand
+   accent tints so they don't blast on white */
+html[data-theme="light"] .bg-\[\#0055FF\]\/10  { background-color: rgba(0, 85, 255, 0.06) !important; }
+html[data-theme="light"] .bg-\[\#0055FF\]\/15  { background-color: rgba(0, 85, 255, 0.08) !important; }
+html[data-theme="light"] .bg-\[\#0055FF\]\/20  { background-color: rgba(0, 85, 255, 0.10) !important; }
+
+html, body, #root {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+}
+
+body {
+  margin: 0;
+  font-family: "Inter", "IBM Plex Sans", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4 {
+  font-family: "IBM Plex Sans", sans-serif;
+  letter-spacing: -0.01em;
+}
+
+code, pre, .mono {
+  font-family: "JetBrains Mono", "Source Code Pro", monospace;
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #2a2a2a;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3a3a3a;
+}
+
+/* Shadcn tokens forced dark for consistency across shadcn components */
+@layer base {
+  :root {
+    --background: 0 0% 4%;
+    --foreground: 0 0% 96%;
+    --card: 0 0% 7%;
+    --card-foreground: 0 0% 96%;
+    --popover: 0 0% 7%;
+    --popover-foreground: 0 0% 96%;
+    --primary: 216 100% 50%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 0 0% 12%;
+    --secondary-foreground: 0 0% 96%;
+    --muted: 0 0% 12%;
+    --muted-foreground: 0 0% 63%;
+    --accent: 0 0% 15%;
+    --accent-foreground: 0 0% 96%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 15%;
+    --input: 0 0% 15%;
+    --ring: 216 100% 50%;
+    --radius: 0.5rem;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+}
+
+.brand-btn {
+  background: var(--brand);
+  color: white;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+.brand-btn:hover:not(:disabled) {
+  background: var(--brand-hover);
+  transform: translateY(-1px);
+}
+.brand-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.difficulty-easy {
+  background: rgba(16, 185, 129, 0.12);
+  color: #34D399;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+.difficulty-medium {
+  background: rgba(245, 158, 11, 0.12);
+  color: #FBBF24;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.console-line-error { color: #F87171; }
+.console-line-success { color: #34D399; }
+
+.sidebar-item-active {
+  background: rgba(0, 85, 255, 0.08);
+  border-left: 2px solid var(--brand);
+  color: white;
+}
+
+.section-divider {
+  border-top: 1px solid var(--border);
+  margin: 32px 0;
+}
+
+/* Prevent text selection color from looking bad */
+::selection {
+  background: rgba(0, 85, 255, 0.35);
+  color: white;
+}

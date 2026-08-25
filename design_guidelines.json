@@ -1,0 +1,124 @@
+{
+  "theme_strategy": "dark-first-with-light-toggle",
+  "archetype": "Swiss & High-Contrast (Archetype 4)",
+  "emotional_tone": "Authority, Clarity, Focus, and Technical Precision",
+  "colors": {
+    "background": "bg-[#0A0A0A] dark:bg-[#0A0A0A] bg-white",
+    "surface": "bg-[#111111] dark:bg-[#111111] bg-gray-50",
+    "surface_hover": "bg-[#1A1A1A] dark:bg-[#1A1A1A] bg-gray-100",
+    "primary": "text-white dark:text-white text-gray-900",
+    "secondary": "text-zinc-400 dark:text-zinc-400 text-gray-500",
+    "accent_brand": "bg-[#0055FF] text-white hover:bg-[#0044CC]",
+    "accent_success": "text-[#10B981]",
+    "accent_warning": "text-[#F59E0B]",
+    "accent_error": "text-[#EF4444]",
+    "border": "border-zinc-800 dark:border-zinc-800 border-gray-200",
+    "console_bg": "bg-[#050505]"
+  },
+  "typography": {
+    "fonts": {
+      "headings": "'IBM Plex Sans', sans-serif",
+      "body": "'Inter', sans-serif",
+      "code": "'JetBrains Mono', 'Source Code Pro', monospace"
+    },
+    "rules": [
+      "H1 (Program Title): text-3xl font-medium tracking-tight",
+      "H2 (Section Headings): text-xl font-medium tracking-tight mb-4",
+      "Body text: text-base leading-relaxed text-zinc-300",
+      "Code/Console: text-sm font-mono leading-relaxed tracking-tight"
+    ],
+    "install_instructions": "Import IBM Plex Sans and JetBrains Mono from Google Fonts in index.css or via next/font if using Next.js."
+  },
+  "grids": {
+    "bento_strategy": "High Density Grid (For Dashboards/Analytics/IDE)",
+    "global_layout": "CSS Grid or Flexbox for 100vh app shell. Overflow hidden on body, scroll on specific panes.",
+    "rules": [
+      "No generic empty spaces. Use 1px borders to define grid cells (Technical look).",
+      "Sidebar: fixed width (e.g., 260px) or flex-shrink-0.",
+      "Workspace: Split 50/50 using flex-1 for reading pane and editor pane.",
+      "Mobile: Stack everything vertically. Sidebar becomes a drawer/hamburger menu."
+    ]
+  },
+  "layouts": {
+    "app_shell": "h-screen w-full flex flex-col bg-background text-primary overflow-hidden",
+    "header": "h-14 flex items-center justify-between px-4 border-b border-border bg-surface shrink-0",
+    "main_area": "flex-1 flex overflow-hidden",
+    "sidebar": "w-64 border-r border-border bg-surface overflow-y-auto flex-col hidden md:flex",
+    "workspace_container": "flex-1 flex flex-col md:flex-row overflow-hidden",
+    "reading_pane": "w-full md:w-1/2 h-full overflow-y-auto p-6 md:p-10 border-r border-border flex flex-col gap-8",
+    "editor_pane": "w-full md:w-1/2 h-full flex flex-col bg-surface",
+    "editor_header": "h-12 flex items-center justify-between px-4 border-b border-border shrink-0 bg-[#0F0F0F]",
+    "editor_container": "flex-1 relative overflow-hidden",
+    "console_pane": "h-1/3 min-h-[200px] border-t border-border bg-console_bg flex flex-col shrink-0"
+  },
+  "components": [
+    {
+      "name": "Sidebar_Accordion",
+      "component_path": "src/components/ui/accordion",
+      "instructions": "Use Shadcn Accordion. Customize to have no outer borders, subtle hover on items, active state highlighted with a left border accent (2px solid #0055FF)."
+    },
+    {
+      "name": "Run_Button",
+      "component_path": "src/components/ui/button",
+      "instructions": "Vibrant primary button (Electric Blue or Neon Green accent). Use Play icon. Include loading spinner state when executing."
+    },
+    {
+      "name": "Show_Solution_Button",
+      "component_path": "src/components/ui/button",
+      "instructions": "Large, always-visible, un-gated button at the bottom of the approach section. Outline variant with distinct hover state."
+    },
+    {
+      "name": "Gated_Content",
+      "component_path": "custom",
+      "instructions": "Hidden by default. When 'Show Solution' is clicked, animate in (framer-motion opacity/height) the walkthrough, complexity, and common bugs sections."
+    },
+    {
+      "name": "Console_Tabs",
+      "component_path": "src/components/ui/tabs",
+      "instructions": "Tabs for 'Output' and 'Errors'. Clean, minimal tab triggers. Monospace output area."
+    }
+  ],
+  "visual_enhancers": [
+    "Grid Borders: Expose the skeleton with 1px solid borders (`border-border`) between all panes.",
+    "Console Glow: Add subtle `text-shadow` or bright coloring for error text (EF4444) and success metrics.",
+    "Scrollbars: Custom thin scrollbars, styled to match the dark theme (thumb-zinc-700 track-transparent).",
+    "Subtle padding: Generous spacing inside the reading pane (`p-8` or `p-10`) to improve legibility."
+  ],
+  "motion": {
+    "interactions": "Hover states on all buttons and list items (-translate-y-[1px] on major buttons, bg shift on list items).",
+    "transitions": "Add `transition-colors duration-200` to interactive elements. Avoid `transition-all`.",
+    "content_reveal": "Use framer-motion for expanding the 'Show Solution' gated content (`initial={{ opacity: 0, height: 0 }}` to `animate={{ opacity: 1, height: 'auto' }}`)."
+  },
+  "accessibility": [
+    "data-testid on core elements: `data-testid='run-code-button'`, `data-testid='show-solution-button'`, `data-testid='topic-accordion'`, `data-testid='monaco-editor'`.",
+    "Ensure contrast ratio > 4.5:1 for text in the reading pane.",
+    "Button states: clear focus rings (`focus-visible:ring-2 focus-visible:ring-accent_brand`)."
+  ],
+  "media": {
+    "instructions": "No heavy media required. This is a text and code-heavy application."
+  },
+  "3d_libraries": {
+    "instructions": "Not applicable for this highly functional IDE layout."
+  },
+  "image_urls": [
+    {
+      "category": "logo",
+      "description": "Abstract minimalist code symbol for the header/sidebar brand.",
+      "url": "https://images.unsplash.com/photo-1621839673705-6617adf9e890?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzN8MHwxfHNlYXJjaHwxfHxtaW5pbWFsaXN0JTIwamF2YSUyMGNvZGUlMjBsb2dvfGVufDB8fHx8MTc4NjcwNDIyNnww&ixlib=rb-4.1.0&q=85"
+    }
+  ],
+  "instructions_to_main_agent": [
+    "Set up Monaco Editor using `@monaco-editor/react`. Configure it for Java syntax.",
+    "Integrate Piston API (`https://emkc.org/api/v2/piston/execute`) for code execution. Use language='java', version='15.0.2' (or latest available on Piston).",
+    "Implement Shadcn UI primitives: Accordion (for sidebar), Button, Tabs (for console), Badge (for difficulty tags).",
+    "Use Phosphor Icons (`@phosphor-icons/react`) or `lucide-react` (if already installed) for UI icons (Play, Refresh, Menu, Code, BookOpen).",
+    "Ensure the layout strictly follows 100vh without page scrolling; only the reading pane, sidebar, and console should scroll internally."
+  ],
+  "UNIVERSAL_GUIDELINES_FOR_MAIN_AGENT": [
+    "Never center align the app container. Do not add `.App { text-align: center; }` in CSS.",
+    "Do not use AI assistant emoji characters (🤖🧠💭💡) in the UI.",
+    "Do not apply `transition: all`. Target specific properties like `transition: background-color 0.2s ease`.",
+    "Create depth through 1px borders and distinct background colors for panes, rather than heavy drop shadows.",
+    "Do not use fully transparent backgrounds on dropdowns or overlays."
+  ]
+}

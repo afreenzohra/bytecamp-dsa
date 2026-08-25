@@ -1,0 +1,31 @@
+{
+  "summary": "Iteration 2 smoke tests for JavaDSA Lab covering stdin, solved checkmarks, Searching topic, and draft persistence. Backend: all 3 critical endpoints pass (5 topics/19 programs, search-linear & search-binary complete, /api/execute pipes stdin correctly and Binary Search solution outputs '3\\n-1\\n'). Frontend: sidebar shows 5 topics/19 programs, Searching accordion lists both programs, solved-check appears in sidebar after seeding localStorage, stdin panel persists to 'stdin:{id}', draft:{id} restores editor content, Reset button clears the draft. One HIGH bug: 'solved-badge' does not render on the program page.",
+  "tested_scope": ["backend", "frontend", "integration"],
+  "passed": [
+    "GET /api/topics returns 5 topics with 19 programs including 'searching' with search-linear & search-binary",
+    "GET /api/programs/search-linear and /api/programs/search-binary return full objects (stub/solution/walkthrough/complexity/bugs)",
+    "POST /api/execute with Scanner code + stdin='hello world' -> stdout 'got:hello world'",
+    "Binary Search solution executes and prints '3\\n-1\\n' with outcome success",
+    "Sidebar footer shows '5 topics . 19 programs'; Searching accordion lists both programs",
+    "No solved-check elements appear before seeding",
+    "Seeding localStorage['solvedPrograms']=['search-binary'] and reloading /program/search-binary shows data-testid='solved-check-search-binary' in sidebar",
+    "Stdin panel exists, opens on summary click, and typing persists to localStorage 'stdin:search-binary'",
+    "Seeding localStorage['draft:array-max-min'] restores that content into the Monaco editor on page load",
+    "Reset button removes 'draft:array-max-min' from localStorage",
+    "Home page regression: shows 5 topics / 19 programs / Java 17"
+  ],
+  "failed": [
+    {
+      "area": "frontend / App shell wiring",
+      "issue": "'Solved' badge (data-testid='solved-badge') never appears in the program header, and markSolved is never invoked after a successful run. Root cause: /app/frontend/src/App.js Route element renders <ProgramPage editorTheme=... setEditorTheme=... /> WITHOUT passing solved={solved} and markSolved={markSolved}. ProgramPage reads solved?.has(programId), which is undefined, so isSolved is always false; the toast 'Marked as solved' also never fires.",
+      "evidence": "Playwright: after seeding localStorage['solvedPrograms']=['search-binary'] and reloading /program/search-binary, sidebar check appeared (count=1) but solved-badge count=0. Sidebar works because App.js passes solved to Sidebar, but ProgramPage does not receive it.",
+      "priority": "HIGH"
+    }
+  ],
+  "action_items": [
+    "In /app/frontend/src/App.js, update the /program/:programId Route to pass solved and markSolved: <ProgramPage editorTheme={editorTheme} setEditorTheme={setEditorTheme} solved={solved} markSolved={markSolved} />. This will fix both the solved-badge rendering and the auto-mark-as-solved behavior after a successful run."
+  ],
+  "success_rate": {"backend": "100%", "frontend": "~91% (10/11 checks passed)"},
+  "retest_needed": true,
+  "full_testing_deferred": true
+}

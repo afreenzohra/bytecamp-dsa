@@ -1,0 +1,33 @@
+{
+  "summary": "Frontend regression + new-feature test for Trees, Graphs, Milestone Confetti, Streak Badge, Mascot, and Bug Highlighter. Sidebar shows all 11 topics (Arrays 12, Strings 8, Recursion 4, Sorting 4, Searching 2, Linked Lists 4, Stacks 3, Queues 3, Hashing 3, Trees 3, Graphs 3). Regression Run flows on array-max-min, hash-frequency, string-palindrome all produce step-visualizer without console errors. Trees: bst-search (7 steps, 'Found 4!' + null-slot for 6, tree-frame rendered), bst-inorder (stdout '[1, 3, 4, 5, 7, 8]' ✓, tree-frame rendered). Graphs: graph-adj-list (5 nodes, edges grow 0→5), graph-bfs (stdout '[0, 1, 2, 3, 4]' ✓), graph-dfs (stdout '[0, 1, 3, 4, 2]' ✓), graph-frame rendered. Mascot error test: NPE injected code triggers data-mascot-state='error' with hint 'You touched something that's null. Initialise it first.' (contains 'null' ✓). Mascot solved: array-max-min correct solution → data-mascot-state='solved', SOLVED badge visible. Streak badge: absent before any solve (count=0), appears after first solve with data-streak-count='1'. Milestone confetti: preloaded 4 solved, solved array-reverse as 5th → mascot solved AND new <canvas> appended to document.body (canvas count 3→4). Bug highlighter regression on hash-frequency with buggy freq() → viz-divergence-flag shown, red 'UH-OH — THIS IS WHERE IT GOES WRONG' caption with user vs reference output diff. Google Sign-in button visible in header.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "bst-insert visualizer (TreeFrame)",
+        "issue": "Final visualizer step ends on 'Compare 8 with 7' with only 5 nodes rendered {1,3,4,5,7}; the insert step that places node 8 into the tree is missing. Total steps=14, but the last step for value 8 stops at the compare-with-7 phase and never emits the 'Slot is empty — hang 8 here' step. Program stdout is still correct ('1 3 4 5 7 8') so the underlying insert logic works — this is a visualizer trace-generation gap. Users watching the walkthrough will not see value 8 land in the tree.",
+        "selector": "[data-testid='tree-frame'] circle (final step)",
+        "priority": "MEDIUM"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Fix bst-insert visualizer: emit the final 'inserted' step for value 8 so the final tree shows all 6 nodes {1,3,4,5,7,8}. Check the trace-generation for bst-insert in the backend/execute-reference path (or the wrapper that instruments the reference solution)."
+  ],
+  "critical_code_review_comments": [
+    "ProgramPage.jsx is still ~985 lines — carryover from iteration 4. Consider splitting.",
+    "StreakBadge listens for STREAK_EVENT but does not re-read on tab focus/visibility change — a user who solves in another tab (or opens app next day) will see stale streak until the next solve event fires. Consider adding a `visibilitychange` listener that calls readStreak().",
+    "streak.js bumpStreak() calls localStorage inside try/catch but window.dispatchEvent is inside the same try — if localStorage throws (quota), the event never fires and the badge is out of sync with the in-memory `next`.",
+    "App.js milestone confetti origin is hardcoded (x:0.95, y:0.92) — will look off on narrow mobile viewports where the penguin is placed differently. Consider deriving from mascot's actual bounding rect."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (frontend-only run)", "frontend": "92% (12/13 flows pass fully; bst-insert visualizer misses last insert step)"},
+  "seed_data_creation": "localStorage.solvedPrograms = ['p1','p2','p3','p4'] before solving array-reverse to trigger the 5th-solve milestone confetti path.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Main Run button testid is 'run-code-button' (NOT the test-case 'run-test-*' or 'run-all-tests-btn'). To fetch solution code use /api/programs/<id> and read d.program.solution (not d.solution). Monaco setValue via window.monaco.editor.getModels()[0].setValue(code). To trigger visualizer: click show-solution-button then run-code-button. Bug-highlighter is 'bug-highlighter-btn' (CHECK MY LOGIC). Trees testid 'tree-frame' uses SVG — text nodes require textContent via evaluate, not inner_text(). Confetti canvas is appended to document.body by canvas-confetti; monitor document.querySelectorAll('canvas').length before/after the 5th/10th/20th solve. bst-insert visualizer still stops at 'Compare 8 with 7' — final insert step for value 8 is missing (needs main-agent fix).",
+  "rca of the issue": "bst-insert: the reference solution at /app/backend/content/programs.json Trees/bst-insert emits no explicit trace() calls; the backend /api/execute-reference must be synthesising step frames from an AST or instrumented runner. Total steps=14 but the last frame's caption is 'Compare 8 with 7' with 5 circles — the final iteration of the outer loop (for v : {5,3,7,1,4,8}) is truncated one step short. Likely the trace generator emits the compare-frame before the recursive base-case-null-insert but returns/breaks before pushing the final 'inserted' frame for the last inserted value. Repro: /program/bst-insert → Show Solution → Run → click Next until disabled → final caption is 'Compare 8 with 7', final tree has 5 nodes. Expected: 6 nodes {1,3,4,5,7,8} with caption 'Slot is empty — hang 8 here' (matches the pattern used for earlier inserts). Mitigation: in the trace generator, ensure the terminal insert step (root == null → new Node(val)) also emits an 'inserted' TRACE frame after the last recursive call, or append an implicit final frame that snapshots the fully built tree."
+}

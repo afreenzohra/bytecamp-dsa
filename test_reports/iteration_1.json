@@ -1,0 +1,28 @@
+{
+  "summary": "First-finish smoke test for JavaDSA Lab. Backend (4/4 endpoints) and frontend (all 6 critical UI flows) work end-to-end. Java compile+run sandbox handles success, compile_error, runtime_error, and timeout scenarios correctly. Home renders 4 topics/17 programs, sidebar search+accordion work, program page gates walkthrough/complexity/bugs behind Show Solution, and clicking Run on the solution executes via /api/execute and shows 'max = 9, min = 1' in the output panel with outcome='success' in 642ms.",
+  "tested_scope": ["backend", "frontend", "integration"],
+  "passed": [
+    "GET /api/topics returns 4 topics with 17 total programs (Arrays, Strings, Recursion, Sorting)",
+    "GET /api/programs/array-max-min returns full program object with id, title, difficulty, statement, approach, stub, solution, walkthrough (5 items), complexity, bugs",
+    "GET /api/programs/invalid-id returns 404",
+    "POST /api/execute success case (array-max-min solution): outcome=success, stdout='max = 9, min = 1'",
+    "POST /api/execute compile error: outcome=compile_error, compile_stderr populated with javac message",
+    "POST /api/execute runtime error: outcome=runtime_error, stderr contains ArrayIndexOutOfBoundsException",
+    "POST /api/execute timeout (infinite loop): outcome=timeout, returned within ~6.5s",
+    "Home page loads with hero-cta, 4 topic-cards, 17 home-program-links, stats (4/17)",
+    "Search input filters sidebar; typing 'palindrome' shows only 'Check if a String is a Palindrome'",
+    "Sidebar accordion works (Arrays expanded, program-link-array-max-min clickable)",
+    "Navigation to /program/array-max-min renders program-page with title 'Find Max and Min in an Array' and difficulty 'Easy'",
+    "Monaco editor renders (visible in screenshot with syntax highlighting, line numbers, editable code)",
+    "Before Show Solution: gated-content, walkthrough-item-0, complexity-section, common-bugs all absent from DOM (correctly gated)",
+    "After Show Solution: walkthrough-item-0, complexity-section, common-bugs, view-attempt-btn, view-solution-btn all present",
+    "Editor switches to solution.java and shows view-mode toggle (Your attempt / Solution)",
+    "Run button executes Java via /api/execute; output-panel shows 'max = 9, min = 1', run-outcome shows 'success', exec-time ~642ms"
+  ],
+  "failed": [],
+  "action_items": [],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "retest_needed": false,
+  "full_testing_deferred": true,
+  "notes": "Reset button and errors-tab visibility not explicitly clicked but rendered/visible in UI. Piston replacement (local OpenJDK 17 subprocess sandbox) works as designed. Monaco loaded check via '.monaco-editor' CSS child selector returned false but editor is fully rendered and functional per screenshot and successful Run — false-negative selector, not a real issue."
+}
