@@ -8,6 +8,12 @@ import asyncio
 import logging
 import tempfile
 from pathlib import Path
+
+# On Windows, asyncio's default SelectorEventLoop cannot launch subprocesses
+# (asyncio.create_subprocess_exec raises NotImplementedError). The Proactor
+# loop supports subprocesses and must be selected before anything else runs.
+if os.name == "nt":
+    asyncio.set_event_loop_policy(asyncio.WindowsProactorEventLoopPolicy())
 from typing import Optional, List
 from datetime import datetime, timezone
 
