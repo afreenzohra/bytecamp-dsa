@@ -1,0 +1,22 @@
+# Backend + MongoDB:  docker compose up --build   (API on http://localhost:8001/api/)
+services:
+  mongo:
+    image: mongo:6
+    volumes: [mongo-data:/data/db]
+  backend:
+    build: ./backend
+    environment:
+      MONGO_URL: mongodb://mongo:27017
+      DB_NAME: javadsa_lab
+      CORS_ORIGINS: http://localhost:3000
+    ports: ["8001:8001"]
+    depends_on: [mongo]
+    # Hardening for the code-execution sandbox
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+    pids_limit: 256
+volumes:
+  mongo-data:

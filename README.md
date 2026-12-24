@@ -1,124 +1,124 @@
-![CI](https://github.com/afreenzohra/app-code/actions/workflows/ci.yml/badge.svg)
+<div align="center">
 
-# JavaDSA Lab
+# ☕ JavaDSA Lab
 
-Learn Java data structures and algorithms by writing, running, and breaking real code. Every concept is a runnable Java program: you try it first, run it in a sandboxed compiler, debug your own mistakes, and then step through a line-by-line visualizer of the correct solution.
+**Learn Java data structures & algorithms by writing, running, and breaking real code.**
 
-## Features
+[![CI](https://github.com/afreenzohra/app-code/actions/workflows/ci.yml/badge.svg)](https://github.com/afreenzohra/app-code/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.10%2B-blue)
+![React](https://img.shields.io/badge/react-CRA-61dafb)
+![Java](https://img.shields.io/badge/java-17-orange)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-- **Sandboxed Java execution** — submit Java code and see it compiled and run server-side, with stdout/stderr and a timeout guard.
-- **Bug highlighter** — compare your code's execution trace against a reference solution step-by-step and see exactly where the two diverge.
-- **Visualizers** — watch arrays, stacks, queues, hash maps, and graphs update as a traced reference solution runs.
-- **Progress tracking** — sign in and your solved problems are saved to your account.
-- **A small pytest suite + CI** — auth-gated API endpoints are covered by automated tests that run on every push via GitHub Actions.
+</div>
 
-## Tech stack
+Every concept is a runnable Java program. Try it yourself first, run it in a sandboxed compiler, let the **bug highlighter** show exactly where your logic diverges from a reference solution, then step through a line-by-line **visualizer** of the correct answer.
 
-- **Backend:** FastAPI + Motor (async MongoDB driver), Python 3.10+
-- **Frontend:** React (Create React App)
+## ✨ Features
+
+| | |
+|---|---|
+| 🧪 **Sandboxed Java execution** | Code is compiled and run server-side with a timeout, memory cap, output cap and a scrubbed environment. |
+| 🐞 **Bug highlighter** | Compares your execution trace to the reference, step by step, and points at the first divergence. |
+| 🎞️ **Visualizers** | Watch arrays, stacks, queues, hash maps, linked lists, trees and graphs change as the solution runs. |
+| 📚 **52 programs** | Arrays, strings, sorting, linked lists, stacks, queues, hashing, BSTs and more, each with a statement, stub, walkthrough, complexity notes and sample tests. |
+| 🔥 **Progress & streaks** | Sign in and solved problems and your streak are saved to your account. |
+| ✅ **Tests + CI** | pytest suite (auth, sandbox, every reference solution) runs on every push via GitHub Actions. |
+
+## 🧱 Tech stack
+
+- **Backend:** FastAPI, Motor (async MongoDB), Python 3.10+
+- **Frontend:** React (Create React App), Monaco editor, Tailwind + Radix UI
 - **Database:** MongoDB
-- **Java execution:** a local JDK 17 toolchain, invoked via subprocess with a timeout
-- **CI:** GitHub Actions running the pytest suite against a real MongoDB service container
+- **Execution:** local JDK 17 (`javac` / `java`) via subprocess
 
-## Prerequisites
+## 🚀 Quick start
 
-Before you start, make sure you have these installed:
-
-- [Python 3.10+](https://www.python.org/downloads/)
-- [Node.js](https://nodejs.org/) (18+) and [Yarn](https://yarnpkg.com/) (`npm install -g yarn`)
-- [JDK 17](https://adoptium.net/) — both `java` and `javac` need to be on your `PATH`
-- [Docker](https://www.docker.com/products/docker-desktop/) (easiest way to run MongoDB locally), or a local MongoDB install
-- Git
-
-## Getting started
-
-Clone the repo:
+### Option A: Docker (backend + MongoDB)
 
 ```bash
-git clone https://github.com/afreenzohra/app-code.git
-cd app-code
+docker compose up --build        # API at http://localhost:8001/api/
+cd frontend && cp .env.example .env && yarn install && yarn start   # UI at http://localhost:3000
 ```
 
-### 1. Start MongoDB
+### Option B: run everything locally
 
-The simplest way, using Docker:
-
-```bash
-docker run -d --name mongo-local -p 27017:27017 mongo:6
-```
-
-(If the container already exists from a previous run, use `docker start mongo-local` instead.)
-
-### 2. Backend setup
+**Prerequisites:** Python 3.10+, Node 18+ and Yarn, **JDK 17** (`java` and `javac` on `PATH`), MongoDB (or `docker run -d -p 27017:27017 mongo:6`).
 
 ```bash
+# Backend
 cd backend
-python -m venv venv
-source venv/bin/activate   # on Windows: venv\Scripts\activate
+python -m venv venv && source venv/bin/activate   # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-```
+cp .env.example .env
+python -m uvicorn server:app --port 8001          # http://localhost:8001/api/
 
-Create a `backend/.env` file:
-
-```
-MONGO_URL=mongodb://localhost:27017
-DB_NAME=javadsa_lab
-CORS_ORIGINS=http://localhost:3000
-```
-
-Start the backend:
-
-```bash
-python -m uvicorn server:app --port 8001
-```
-
-You should see `Application startup complete.` Visit `http://localhost:8001/api/` to confirm it's responding.
-
-> **Windows note:** the backend launches Java as a subprocess, which requires the Proactor event loop on Windows (the default Selector loop can't spawn subprocesses). This is already handled in `server.py`. If you use `--reload` for development, be aware that uvicorn's auto-reload machinery on Windows forces the Selector loop back on and will break code execution — run without `--reload` if you hit a `NotImplementedError` from `asyncio.create_subprocess_exec`.
-
-### 3. Frontend setup
-
-In a new terminal:
-
-```bash
+# Frontend (new terminal)
 cd frontend
-```
-
-Create a `frontend/.env` file:
-
-```
-REACT_APP_BACKEND_URL=http://localhost:8001
-```
-
-Then:
-
-```bash
+cp .env.example .env
 yarn install
-yarn start
+yarn start                                        # http://localhost:3000
 ```
 
-This opens the app at `http://localhost:3000`, talking to the backend you started above.
+> **Windows:** don't use `--reload`. Uvicorn's reloader forces the Selector event loop, which cannot spawn the Java subprocess. `server.py` already selects the Proactor loop for normal runs.
 
-## Running the tests
+## 🗂️ Project layout
 
-The repo includes a pytest suite covering the auth-gated API endpoints (`/api/auth/me`, `/api/auth/progress`, etc.).
+```
+backend/
+  server.py          FastAPI app: sandbox, /execute, /execute-compare, content API
+  auth.py            Google sign-in session exchange + per-user progress
+  content/programs.json   all lessons (statement, stub, solution, traceCode, tests)
+  tests/             sandbox + content tests
+frontend/src/        React app (editor, visualizers, streaks, mascot)
+tests/               auth API tests (need MongoDB)
+.github/workflows/   CI
+```
+
+## 🔌 API at a glance
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/topics` | Topics and program list |
+| GET | `/api/programs/{id}` | One program (the traced reference is never exposed) |
+| POST | `/api/execute` | Compile and run Java code |
+| POST | `/api/execute-reference` | Run a program's traced reference solution |
+| POST | `/api/execute-compare` | Bug highlighter: diff your trace against the reference |
+| POST | `/api/auth/session` · GET `/api/auth/me` · GET/PATCH `/api/auth/progress` | Auth and progress |
+
+## 🔒 About the sandbox
+
+User code is untrusted. What this project does:
+
+- 6 s default / 10 s max wall-clock timeout, process tree killed on expiry
+- `-Xmx128m`, 256 KB cap per output stream (a print flood is cut off)
+- **Scrubbed environment:** user code cannot read `MONGO_URL` or any other server secret
+- POSIX: CPU, file-size and process-count `rlimit`s
+- Temp working directory per run, deleted afterwards, paths stripped from compiler errors
+- `docker-compose.yml` runs the backend as a non-root user, read-only filesystem, all capabilities dropped, memory and PID limits
+
+> ⚠️ A subprocess is **not** a full security boundary. User code can still read files the server user can read and open network connections. If you host this publicly, run the backend in the provided container (ideally with networking restricted) rather than directly on a machine that holds anything sensitive.
+
+## 🧪 Tests
 
 ```bash
+# Sandbox + all 52 reference solutions (needs a JDK, no MongoDB)
+cd backend && python -m pytest tests/test_sandbox.py tests/test_program_stubs_unique.py -q
+
+# Auth API tests (needs MongoDB and a running backend)
 pip install -r requirements-test.txt
-python -m pytest tests/test_auth.py -v
+REACT_APP_BACKEND_URL=http://localhost:8001 TEST_DATABASE_NAME=javadsa_lab python -m pytest tests/test_auth.py -v
 ```
 
-The tests read the backend URL from `frontend/.env` (or a `REACT_APP_BACKEND_URL` environment variable override), and expect `TEST_DATABASE_NAME` to match your backend's `DB_NAME` — otherwise test data is written to a database the running server never reads from.
+## ⚠️ Known limitations
 
-## Continuous Integration
+- Sign-in uses an Emergent-hosted Google OAuth session endpoint (`backend/auth.py`). Outside Emergent's platform, swap in your own OAuth provider. Everything except saved progress works without signing in.
+- `emergentintegrations` is commented out in `requirements.txt`: it's a private package that the tested code paths don't need.
 
-Every push and pull request to `master` triggers a GitHub Actions workflow (`.github/workflows/ci.yml`) that spins up a MongoDB service container, starts the backend, and runs the auth test suite end-to-end. Check the "Actions" tab on GitHub to see the latest run.
+## 🤝 Contributing
 
-## Known limitations
+Issues and PRs are welcome. To add a lesson, add an entry to `backend/content/programs.json` (`stub`, `solution`, optional `traceCode`, `sampleTests`). `tests/test_sandbox.py` will automatically compile and run it.
 
-- Google sign-in currently calls an Emergent-hosted OAuth session endpoint (see `backend/auth.py`). If you're running this fully standalone outside of Emergent's platform, you may need to swap this for your own OAuth provider to get sign-in working end-to-end.
-- `backend/requirements.txt` has `emergentintegrations` commented out — it's a private package not published to PyPI and isn't required by the tested code paths in this repo.
+## 📄 License
 
-## License
-
-This project is licensed under the MIT License — see [LICENSE](LICENSE) for details.
+MIT, see [LICENSE](LICENSE).

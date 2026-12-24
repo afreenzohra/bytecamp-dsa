@@ -56,7 +56,6 @@ MAX_CODE_CHARS = 50_000
 MAX_STDIN_CHARS = 10_000
 DEFAULT_TIMEOUT_S = 6
 MAX_TIMEOUT_S = 10
-CLASS_NAME_RE = re.compile(r"public\s+class\s+([A-Za-z_][A-Za-z0-9_]*)")
 
 
 class ExecuteRequest(BaseModel):
@@ -108,38 +107,198 @@ class CompareResponse(BaseModel):
     note: str = ""  # top-level plain-english hint
 
 
+MAX_OUTPUT_BYTES = 256 * 1024  # per stream; anything beyond this kills the run
+
+# Environment handed to compiled/user code. Deliberately tiny so user programs
+# can never read server secrets (MONGO_URL, API keys, ...).
+_SAFE_ENV_KEYS = ("PATH", "SYSTEMROOT", "SystemRoot", "TEMP", "TMP", "JAVA_HOME", "LANG")
+
+
+def _sandbox_env() -> dict:
+    env = {k: os.environ[k] for k in _SAFE_ENV_KEYS if k in os.environ}
+    return env
+
+
+def _posix_limits():
+    """Applied in the child on Linux/macOS: cap CPU time, file size, process count."""
+    import resource
+    resource.setrlimit(resource.RLIMIT_CPU, (MAX_TIMEOUT_S + 5, MAX_TIMEOUT_S + 5))
+    resource.setrlimit(resource.RLIMIT_FSIZE, (10 * 1024 * 1024,) * 2)
+    resource.setrlimit(resource.RLIMIT_NPROC, (256, 256))
+
+
+async def _read_capped(stream, limit: int, on_overflow) -> bytes:
+    buf = bytearray()
+    while True:
+        chunk = await stream.read(65536)
+        if not chunk:
+            return bytes(buf)
+        if len(buf) < limit:
+            buf.extend(chunk[: limit - len(buf)])
+        if len(buf) >= limit:
+            on_overflow()
+            return bytes(buf)
+
+
+def _kill_tree(proc) -> None:
+    try:
+        if os.name == "nt":
+            import subprocess
+            subprocess.run(
+                ["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+                capture_output=True, check=False,
+            )
+        else:
+            import signal
+            os.killpg(proc.pid, signal.SIGKILL)
+    except Exception:
+        pass
+    try:
+        proc.kill()
+    except Exception:
+        pass
+
+
 async def _run(cmd: List[str], cwd: str, timeout: float, stdin: str = "") -> dict:
-    """Run subprocess with timeout, return dict of stdout/stderr/code/timed_out."""
+    """Run a subprocess with a wall-clock timeout, capped output and a scrubbed
+    environment. Returns stdout/stderr/code/timed_out/truncated."""
+    kwargs = {}
+    if os.name != "nt":
+        kwargs["start_new_session"] = True
+        kwargs["preexec_fn"] = _posix_limits
     proc = await asyncio.create_subprocess_exec(
         *cmd,
         cwd=cwd,
+        env=_sandbox_env(),
         stdin=asyncio.subprocess.PIPE,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
+        **kwargs,
     )
-    try:
-        out, err = await asyncio.wait_for(
-            proc.communicate(input=stdin.encode("utf-8")), timeout=timeout
-        )
-        return {
-            "stdout": out.decode("utf-8", "replace"),
-            "stderr": err.decode("utf-8", "replace"),
-            "code": proc.returncode,
-            "timed_out": False,
-        }
-    except asyncio.TimeoutError:
+    truncated = {"v": False}
+
+    def overflow():
+        truncated["v"] = True
+        _kill_tree(proc)
+
+    async def feed():
         try:
-            proc.kill()
-            await proc.wait()
+            proc.stdin.write(stdin.encode("utf-8"))
+            await proc.stdin.drain()
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            pass  # program exited without reading all of stdin
+        finally:
+            try:
+                proc.stdin.close()
+            except Exception:
+                pass
+
+    async def work():
+        out, err, _ = await asyncio.gather(
+            _read_capped(proc.stdout, MAX_OUTPUT_BYTES, overflow),
+            _read_capped(proc.stderr, MAX_OUTPUT_BYTES, overflow),
+            feed(),
+        )
+        await proc.wait()
+        return out, err
+
+    try:
+        out, err = await asyncio.wait_for(work(), timeout=timeout)
+    except asyncio.TimeoutError:
+        _kill_tree(proc)
+        try:
+            await asyncio.wait_for(proc.wait(), timeout=2)
         except Exception:
             pass
-        return {"stdout": "", "stderr": "", "code": -1, "timed_out": True}
+        return {"stdout": "", "stderr": "", "code": -1, "timed_out": True, "truncated": False}
+
+    def dec(b: bytes) -> str:
+        return b.decode("utf-8", "replace").replace("\r\n", "\n")
+
+    stderr = dec(err)
+    if truncated["v"]:
+        stderr += f"\n[output exceeded {MAX_OUTPUT_BYTES // 1024} KB and was cut off]"
+    return {
+        "stdout": dec(out),
+        "stderr": stderr,
+        "code": proc.returncode,
+        "timed_out": False,
+        "truncated": truncated["v"],
+    }
+
+
+_TYPE_RE = re.compile(
+    r"^[ \t]*((?:public|protected|private|static|final|abstract|sealed|strictfp)\s+)*"
+    r"(class|interface|enum|record)\s+([A-Za-z_][A-Za-z0-9_]*)",
+    re.MULTILINE,
+)
+_MAIN_RE = re.compile(r"\bstatic\s+void\s+main\s*\(")
+_PACKAGE_RE = re.compile(r"^\s*package\s+[\w.]+\s*;", re.MULTILINE)
+
+
+def _mask_java(code: str) -> str:
+    """Blank out comments, string and char literals (keeping length/newlines) so
+    brace counting and regex scans only see real code."""
+    out, i, n = [], 0, len(code)
+    while i < n:
+        c = code[i]
+        if code.startswith("//", i):
+            j = code.find("\n", i)
+            j = n if j == -1 else j
+            out.append(" " * (j - i)); i = j
+        elif code.startswith("/*", i):
+            j = code.find("*/", i + 2)
+            j = n if j == -1 else j + 2
+            out.append("".join(ch if ch == "\n" else " " for ch in code[i:j])); i = j
+        elif code.startswith('"""', i):
+            j = code.find('"""', i + 3)
+            j = n if j == -1 else j + 3
+            out.append("".join(ch if ch == "\n" else " " for ch in code[i:j])); i = j
+        elif c in "\"'":
+            j = i + 1
+            while j < n and code[j] != c and code[j] != "\n":
+                j += 2 if code[j] == "\\" else 1
+            j = min(j + 1, n)
+            out.append(" " * (j - i)); i = j
+        else:
+            out.append(c); i += 1
+    return "".join(out)
+
+
+def _analyze_java(code: str) -> tuple:
+    """Return (code_without_package, file_stem, run_class).
+
+    file_stem must match the public top-level type (javac requirement); run_class
+    is the top-level type that declares main(). Handles `public final class`,
+    non-public classes, records/enums, nested helper classes and `package` lines."""
+    code = _PACKAGE_RE.sub("", code, count=1)
+    masked = _mask_java(code)
+    depth_at, depth = [], 0
+    for ch in masked:
+        depth_at.append(depth)
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+    types = [
+        (m.start(), m.group(0), m.group(3))
+        for m in _TYPE_RE.finditer(masked)
+        if depth_at[m.start()] == 0
+    ]
+    public = next((n for _, decl, n in types if re.search(r"\bpublic\b", decl)), None)
+    run_class = None
+    main = _MAIN_RE.search(masked)
+    if main:
+        before = [n for pos, _, n in types if pos < main.start()]
+        run_class = before[-1] if before else None
+    if run_class is None:
+        run_class = public or (types[0][2] if types else "Main")
+    return code, (public or run_class), run_class
 
 
 def _extract_main_class(code: str) -> str:
-    """Detect the public class name; fall back to 'Main'."""
-    m = CLASS_NAME_RE.search(code)
-    return m.group(1) if m else "Main"
+    """Detect the class that declares main(); fall back to 'Main'."""
+    return _analyze_java(code)[2]
 
 
 @api_router.get("/")
@@ -154,15 +313,15 @@ async def execute(req: ExecuteRequest):
 
 async def _execute_java(code: str, stdin: str, timeout_s: int) -> ExecuteResponse:
     started = time.perf_counter()
-    main_class = _extract_main_class(code)
+    code, file_stem, main_class = _analyze_java(code)
     workdir = tempfile.mkdtemp(prefix="jdsa_")
     try:
-        src = Path(workdir) / f"{main_class}.java"
+        src = Path(workdir) / f"{file_stem}.java"
         src.write_text(code, encoding="utf-8")
 
         # Compile
         compile_result = await _run(
-            [JAVAC_BIN, "-d", workdir, str(src)],
+            [JAVAC_BIN, "-encoding", "UTF-8", "-d", workdir, str(src)],
             cwd=workdir,
             timeout=timeout_s,
         )
@@ -175,7 +334,7 @@ async def _execute_java(code: str, stdin: str, timeout_s: int) -> ExecuteRespons
         if compile_result["code"] != 0:
             return ExecuteResponse(
                 outcome="compile_error",
-                compile_stderr=compile_result["stderr"],
+                compile_stderr=compile_result["stderr"].replace(workdir + os.sep, ""),
                 exit_code=compile_result["code"],
                 exec_time_ms=int((time.perf_counter() - started) * 1000),
             )
@@ -187,6 +346,13 @@ async def _execute_java(code: str, stdin: str, timeout_s: int) -> ExecuteRespons
                 "-Xss8m",
                 "-Xmx128m",
                 "-XX:-UsePerfData",
+                "-XX:+UseSerialGC",
+                "-Dfile.encoding=UTF-8",
+                "-Dstdout.encoding=UTF-8",
+                "-Dsun.stdout.encoding=UTF-8",
+                "-Dstderr.encoding=UTF-8",
+                "-Dsun.stderr.encoding=UTF-8",
+                "-Xshare:auto",
                 "-cp",
                 workdir,
                 main_class,

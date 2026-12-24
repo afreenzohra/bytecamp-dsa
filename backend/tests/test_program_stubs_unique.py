@@ -21,7 +21,7 @@ import json
 import os
 from pathlib import Path
 
-CONTENT = Path("/app/backend/content/programs.json")
+CONTENT = Path(__file__).resolve().parents[1] / "content" / "programs.json"
 
 
 def test_every_stub_is_unique():
