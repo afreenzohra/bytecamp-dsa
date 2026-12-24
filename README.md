@@ -4,7 +4,7 @@
 
 **Learn Java data structures & algorithms by writing, running, and breaking real code.**
 
-[![CI](https://github.com/afreenzohra/app-code/actions/workflows/ci.yml/badge.svg)](https://github.com/afreenzohra/app-code/actions/workflows/ci.yml)
+[![CI](https://github.com/afreenzohra/javadsa-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/afreenzohra/javadsa-lab/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![React](https://img.shields.io/badge/react-CRA-61dafb)
 ![Java](https://img.shields.io/badge/java-17-orange)
